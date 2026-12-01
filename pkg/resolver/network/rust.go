@@ -73,3 +73,5 @@ func (r *RustNetworkResolver) parseURL(rawURL string) (name, version string, ok 
 
 	return "", "", false
 }
+
+func (r *RustNetworkResolver) Ecosystems() []string { return []string{"cargo"} }

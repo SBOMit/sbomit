@@ -211,3 +211,12 @@ func shouldExclude(path string, patterns []string) bool {
 	}
 	return false
 }
+
+// Ecosystems returns the PURL types (pypi, conda, golang, cargo, npm, maven)
+// Resolve can report packages for, sorted. A package of any other ecosystem
+// can never appear in a Result, so its absence says nothing about the build.
+func Ecosystems() []string {
+	ecos := append(resolver.NewResolverChain().Ecosystems(), network.NewChain().Ecosystems()...)
+	slices.Sort(ecos)
+	return slices.Compact(ecos)
+}

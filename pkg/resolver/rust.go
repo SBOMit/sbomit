@@ -196,3 +196,5 @@ func (r *RustResolver) identify(p string) (crate, bool) {
 func NormalizeRustCrateName(name string) string {
 	return strings.ToLower(strings.TrimSpace(name))
 }
+
+func (r *RustResolver) Ecosystems() []string { return []string{"cargo"} }

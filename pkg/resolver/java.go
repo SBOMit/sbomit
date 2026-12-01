@@ -243,3 +243,5 @@ func (r *JavaResolver) OwnershipFilters(packages []PackageInfo) []OwnershipFilte
 	}
 	return filters
 }
+
+func (r *JavaResolver) Ecosystems() []string { return []string{"maven"} }

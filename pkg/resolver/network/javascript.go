@@ -61,3 +61,5 @@ func (r *JavaScriptNetworkResolver) Parse(_ NetworkConnection, ex NetworkExchang
 		PURL:      "pkg:npm/" + name + "@" + version,
 	}, artifact, true
 }
+
+func (r *JavaScriptNetworkResolver) Ecosystems() []string { return []string{"npm"} }

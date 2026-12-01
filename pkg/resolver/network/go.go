@@ -67,3 +67,5 @@ func (r *GoNetworkResolver) parseProxyURL(rawURL string) (module, version, ext s
 
 	return resolver.DecodeGoModulePath(matches[1]), matches[2], matches[3], true
 }
+
+func (r *GoNetworkResolver) Ecosystems() []string { return []string{"golang"} }

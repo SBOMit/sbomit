@@ -226,3 +226,5 @@ func NormalizeNpmPackageName(name string) string {
 	name = strings.ToLower(name)
 	return name
 }
+
+func (r *JavaScriptResolver) Ecosystems() []string { return []string{"npm"} }

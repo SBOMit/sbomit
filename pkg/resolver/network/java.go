@@ -103,3 +103,5 @@ func (r *JavaNetworkResolver) parseURL(rawURL string) (group, artifact, version 
 
 	return "", "", "", false, false
 }
+
+func (r *JavaNetworkResolver) Ecosystems() []string { return []string{"maven"} }
