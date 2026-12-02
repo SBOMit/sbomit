@@ -49,6 +49,10 @@ type DomainResolver interface {
 	// Domains returns the hostnames this resolver handles.
 	Domains() []string
 
+	// Ecosystems returns the PURL types of the packages this resolver can
+	// emit (e.g., "pypi", "conda").
+	Ecosystems() []string
+
 	// Parse returns the package a request names and whether the response was
 	// its artifact; ok is false if it names none.
 	Parse(conn NetworkConnection, ex NetworkExchange) (pkg resolver.PackageInfo, artifact, ok bool)
@@ -74,6 +78,15 @@ func NewChain() *Chain {
 		}
 	}
 	return c
+}
+
+// Ecosystems returns the PURL types any resolver in the chain can emit.
+func (c *Chain) Ecosystems() []string {
+	var out []string
+	for _, r := range c.byDomain {
+		out = append(out, r.Ecosystems()...)
+	}
+	return out
 }
 
 // ResolveAll returns one Download per distinct (package, URL), sorted.

@@ -211,3 +211,11 @@ func shouldExclude(path string, patterns []string) bool {
 	}
 	return false
 }
+
+// Consolidated list of supported PURL types across the path and network resolvers.
+// A package of any other ecosystem type should not appear in a Result.
+func Ecosystems() []string {
+	ecos := append(resolver.NewResolverChain().Ecosystems(), network.NewChain().Ecosystems()...)
+	slices.Sort(ecos)
+	return slices.Compact(ecos)
+}

@@ -121,3 +121,5 @@ func (r *PythonNetworkResolver) parseConda(p string) (resolver.PackageInfo, bool
 		PURL:      "pkg:conda/" + name + "@" + version + "?build=" + build,
 	}, true, true
 }
+
+func (r *PythonNetworkResolver) Ecosystems() []string { return []string{"pypi", "conda"} }

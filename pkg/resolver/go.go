@@ -199,3 +199,5 @@ func encodeGoModulePath(module string) string {
 	}
 	return b.String()
 }
+
+func (r *GoResolver) Ecosystems() []string { return []string{"golang"} }

@@ -423,3 +423,5 @@ func (l *condaLayout) ownershipFilters(packages []PackageInfo) []OwnershipFilter
 
 	return filters
 }
+
+func (r *PythonResolver) Ecosystems() []string { return []string{"pypi", "conda"} }
