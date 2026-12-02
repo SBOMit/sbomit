@@ -85,9 +85,9 @@ type Resolver interface {
 	// Name returns the name of this resolver (e.g., "python", "go", "rust")
 	Name() string
 
-	// Ecosystems returns the PURL types of the packages this resolver can
-	// emit (e.g., "pypi", "conda"). Callers use it to know which ecosystems
-	// an attestation could speak to at all.
+	// List of PURL types this resolver can return. Required for external APIs
+	// that advertise a list of covered PURL types by this library.
+	// A single resolver can emit multiple PURL types: Python -> ["pypi", "conda"]
 	Ecosystems() []string
 
 	// Resolve takes a list of file paths with hashes and returns:
@@ -119,7 +119,7 @@ func (c *ResolverChain) AddResolver(r Resolver) {
 	c.resolvers = append(c.resolvers, r)
 }
 
-// Ecosystems returns the PURL types any resolver in the chain can emit.
+// Return a list of all supported PURL types across the resolvers in the chain.
 func (c *ResolverChain) Ecosystems() []string {
 	var out []string
 	for _, r := range c.resolvers {
