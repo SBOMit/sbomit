@@ -1,6 +1,7 @@
 package resolve
 
 import (
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -31,17 +32,21 @@ func ResolveAttestations(attestations []attestation.TypedAttestation, opts Optio
 	// Extract files from attestations.
 	attFiles := attestation.ExtractFilesFromAttestations(attestations, opts.attestationTypes())
 
-	// Convert to resolver.FileInfo, applying user-level exclude globs.
-	var files []resolver.FileInfo
+	// Convert to resolver.FileInfo before filtering so whole-attestation checks
+	// (such as conda base detection) observe every attested path.
+	files := make([]resolver.FileInfo, 0, len(attFiles))
 	for _, f := range attFiles {
-		if shouldExclude(f.Path, opts.ExcludePaths) {
-			continue
-		}
 		files = append(files, resolver.FileInfo{Path: f.Path, Digests: f.Digests})
 	}
 
 	// Run through the ecosystem resolver chain (python, go, rust, js, maven).
-	resolved := resolver.NewResolverChain().ResolveAll(files)
+	chain := resolver.NewResolverChain()
+	if len(opts.ExcludePaths) > 0 {
+		chain.SetExclude(func(p string) bool {
+			return shouldExclude(p, opts.ExcludePaths)
+		})
+	}
+	resolved := chain.ResolveAll(files)
 
 	// Requests the build made. Reported alongside paths; weighing them is the
 	// caller's decision.
@@ -203,9 +208,12 @@ func copyDigests(digests []Digest) []Digest {
 }
 
 // shouldExclude returns true if the path matches any of the user's exclude globs.
-func shouldExclude(path string, patterns []string) bool {
+// Both pattern and path are normalized to forward slashes so POSIX attestation
+// paths match identically across operating systems.
+func shouldExclude(p string, patterns []string) bool {
+	slashPath := filepath.ToSlash(p)
 	for _, pattern := range patterns {
-		if matched, _ := filepath.Match(pattern, path); matched {
+		if matched, _ := path.Match(filepath.ToSlash(pattern), slashPath); matched {
 			return true
 		}
 	}

@@ -119,6 +119,12 @@ func (c *ResolverChain) AddResolver(r Resolver) {
 	c.resolvers = append(c.resolvers, r)
 }
 
+// SetExclude configures an additional path-exclusion predicate applied during
+// filtering after whole-attestation checks like conda base detection.
+func (c *ResolverChain) SetExclude(fn func(string) bool) {
+	c.filter.SetExclude(fn)
+}
+
 // Return a list of all supported PURL types across the resolvers in the chain.
 func (c *ResolverChain) Ecosystems() []string {
 	var out []string

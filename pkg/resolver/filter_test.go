@@ -100,6 +100,26 @@ func TestFileFilterNeedsBothRecordsAndAnEnvironment(t *testing.T) {
 	}
 }
 
+// Custom exclusions run after conda base detection so excluding env files does
+// not leak the base installation's own packages.
+func TestFileFilterCustomExcludePreservesCondaBaseDetection(t *testing.T) {
+	const base = "/home/jake/miniforge3"
+	env := base + "/envs/rioxarray"
+
+	f := NewFileFilter()
+	f.SetExclude(func(p string) bool {
+		return p == env+"/conda-meta/affine-3.0.1-pyhecae5ae_0.json"
+	})
+
+	kept := f.Filter([]FileInfo{
+		{Path: base + "/conda-meta/httpx-0.28.1-pyhd8ed1ab_0.json"},
+		{Path: env + "/conda-meta/affine-3.0.1-pyhecae5ae_0.json"},
+	})
+	if len(kept) != 0 {
+		t.Fatalf("expected both base and excluded env paths to be dropped, got %+v", kept)
+	}
+}
+
 func contains(xs []string, x string) bool {
 	for _, v := range xs {
 		if v == x {

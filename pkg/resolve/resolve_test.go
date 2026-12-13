@@ -3,6 +3,7 @@ package resolve
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -67,18 +68,69 @@ func TestResolveWithExcludePaths(t *testing.T) {
 		t.Fatalf("Resolve returned error: %v", err)
 	}
 
-	// Resolve with a glob that excludes python site-packages
+	const sitePackagesPrefix = "/home/jake/miniforge3/envs/rioxarray/lib/python3.12/site-packages/"
+	var baselineSitePkgFiles int
+	for _, f := range allFiles(resultAll) {
+		if strings.HasPrefix(f.Path, sitePackagesPrefix) {
+			baselineSitePkgFiles++
+		}
+	}
+	if baselineSitePkgFiles == 0 {
+		t.Fatal("expected site-packages files in baseline result")
+	}
+
+	// Exclude all site-packages files inside the conda environment. Even when
+	// every file under envs/rioxarray/ is excluded, conda base detection must
+	// still drop the miniforge3 base installation rather than surfacing it.
 	resultExcluded, err := Resolve(data, Options{
-		ExcludePaths: []string{"*site-packages*"},
+		ExcludePaths: []string{
+			sitePackagesPrefix + "*/*",
+			sitePackagesPrefix + "*/*/*",
+		},
 	})
 	if err != nil {
 		t.Fatalf("Resolve with excludes returned error: %v", err)
 	}
 
-	// The excluded result should have <= packages than the full one
 	if len(resultExcluded.Packages) > len(resultAll.Packages) {
 		t.Errorf("excluding paths should not produce more packages: %d vs %d",
 			len(resultExcluded.Packages), len(resultAll.Packages))
+	}
+	for _, f := range allFiles(resultExcluded) {
+		if strings.HasPrefix(f.Path, sitePackagesPrefix) {
+			t.Errorf("excluded path still present in result: %s", f.Path)
+		}
+	}
+
+	// Excluding both site-packages and the staged wheel without network-trace
+	// must drop pyproj completely while still suppressing conda base packages.
+	resultNoPyproj, err := Resolve(data, Options{
+		AttestationTypes: []string{"command-run"},
+		ExcludePaths: []string{
+			sitePackagesPrefix + "*/*",
+			sitePackagesPrefix + "*/*/*",
+			"/tmp/pip-unpack-*/*.whl",
+		},
+	})
+	if err != nil {
+		t.Fatalf("Resolve with pyproj excluded returned error: %v", err)
+	}
+	if slices.Contains(purlsOf(resultNoPyproj), "pkg:pypi/pyproj@3.8.0") {
+		t.Errorf("expected pyproj to be excluded, got %v", purlsOf(resultNoPyproj))
+	}
+	if len(resultNoPyproj.Packages) >= len(resultAll.Packages) {
+		t.Errorf("expected fewer packages when pyproj paths are excluded: %d vs %d",
+			len(resultNoPyproj.Packages), len(resultAll.Packages))
+	}
+}
+
+func TestShouldExcludeMatchesSlashNormalizedPaths(t *testing.T) {
+	p := "/home/jake/project/site-packages/pkg/mod.py"
+	if shouldExclude(p, []string{"*site-packages*"}) {
+		t.Errorf("glob * must not cross path separators on any OS for %s", p)
+	}
+	if !shouldExclude(p, []string{"/home/jake/project/site-packages/*/*"}) {
+		t.Errorf("expected POSIX glob to match %s", p)
 	}
 }
 

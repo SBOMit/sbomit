@@ -6,8 +6,9 @@ type Options struct {
 	// If empty, defaults to: material, command-run, product, network-trace.
 	AttestationTypes []string
 
-	// ExcludePaths are filepath.Match globs applied on top of the built-in
-	// filter that already removes caches, build scratch and other noise.
+	// ExcludePaths are path.Match globs (slash-normalized across platforms)
+	// applied on top of the built-in filter that already removes caches, build
+	// scratch and other noise.
 	ExcludePaths []string
 }
 
