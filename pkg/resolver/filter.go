@@ -13,6 +13,7 @@ type FileFilter struct {
 	excludePatterns []*regexp.Regexp
 	excludePrefixes []string
 	excludeSuffixes []string
+	exclude         func(string) bool
 }
 
 func NewFileFilter() *FileFilter {
@@ -95,14 +96,23 @@ func NewFileFilter() *FileFilter {
 	}
 }
 
+// SetExclude configures an additional path-exclusion predicate evaluated
+// after whole-attestation checks such as conda base detection.
+func (f *FileFilter) SetExclude(fn func(string) bool) {
+	f.exclude = fn
+}
+
 // Filter returns the files ShouldInclude accepts, minus conda base
-// installations (which need every path to detect).
+// installations (which need every path to detect) and any custom exclusions.
 func (f *FileFilter) Filter(files []FileInfo) []FileInfo {
 	bases := condaBaseInstallations(files)
 
 	var kept []FileInfo
 	for _, file := range files {
 		if !f.ShouldInclude(file.Path) || inCondaBaseInstallation(file.Path, bases) {
+			continue
+		}
+		if f.exclude != nil && f.exclude(file.Path) {
 			continue
 		}
 		kept = append(kept, file)
