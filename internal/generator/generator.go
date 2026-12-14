@@ -520,6 +520,9 @@ func (n *nopWriteCloser) Close() error {
 func (g *Generator) writeOutput(doc *sbom.Document) error {
 	w := writer.New()
 	format := g.getOutputFormat()
+	if format == formats.SPDX23JSON {
+		doc = withSPDXElementIDs(doc)
+	}
 
 	if g.opts.OutputPath == "" || g.opts.OutputPath == "-" {
 		return w.WriteStreamWithOptions(doc, &nopWriteCloser{w: os.Stdout}, &writer.Options{Format: format})

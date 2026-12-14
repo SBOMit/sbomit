@@ -54,8 +54,9 @@ func TestGenerateFromAttestationsCanUseCatalogFile(t *testing.T) {
 		t.Fatalf("read output SBOM: %v", err)
 	}
 
+	// The SPDX element ID is not the PURL; the PURL is the package's identifier.
 	for _, node := range outDoc.NodeList.Nodes {
-		if node != nil && node.Id == "pkg:generic/catalog-package@1.0.0" {
+		if node != nil && node.Identifiers[int32(sbom.SoftwareIdentifierType_PURL)] == "pkg:generic/catalog-package@1.0.0" {
 			return
 		}
 	}
