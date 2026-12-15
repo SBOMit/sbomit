@@ -64,13 +64,14 @@ Example:
 func init() {
 	rootCmd.AddCommand(generateCmd)
 
+	defaults := generator.DefaultOptions()
 	generateCmd.Flags().StringVarP(&outputPath, "output", "o", "", "Output file path (default: stdout)")
-	generateCmd.Flags().StringVarP(&outputFormat, "format", "f", "spdx23", "SBOM output format (supported: spdx23, cdx14, cdx15)")
-	generateCmd.Flags().StringVarP(&documentName, "name", "n", "sbomit-sbom", "Name for the SBOM document")
-	generateCmd.Flags().StringVarP(&documentVersion, "version", "v", "0.0.1", "Version for the SBOM document")
+	generateCmd.Flags().StringVarP(&outputFormat, "format", "f", defaults.OutputFormat, "SBOM output format (supported: spdx23, cdx14, cdx15)")
+	generateCmd.Flags().StringVarP(&documentName, "name", "n", defaults.DocumentName, "Name for the SBOM document")
+	generateCmd.Flags().StringVarP(&documentVersion, "version", "v", defaults.DocumentVersion, "Version for the SBOM document")
 	generateCmd.Flags().StringSliceVar(&authors, "author", []string{}, "Document authors (can be specified multiple times)")
 	generateCmd.Flags().StringSliceVar(&attestationTypes, "types",
-		[]string{"material", "command-run", "product", "network-trace"},
+		defaults.AttestationTypes,
 		"Attestation types to parse (comma-separated).")
 	generateCmd.Flags().StringVarP(&catalog, "catalog", "c", "", "Cataloger to run before processing attestations (supported: syft, trivy)")
 	generateCmd.Flags().StringVar(&catalogFile, "catalog-file", "", "Existing SBOM catalog file to merge with attestation-derived packages")
