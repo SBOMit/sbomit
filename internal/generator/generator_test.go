@@ -3,6 +3,7 @@ package generator
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/protobom/protobom/pkg/formats"
@@ -186,5 +187,42 @@ func TestCreateDocumentIncludeOwnedFiles(t *testing.T) {
 	}
 	if leanFiles != len(result.Files) || leanPkgs != fullPkgs {
 		t.Errorf("default: got %d packages and %d files, want %d and %d", leanPkgs, leanFiles, fullPkgs, len(result.Files))
+	}
+}
+
+func TestDefaultOptionsMatchesCLIDefaults(t *testing.T) {
+	opts := DefaultOptions()
+	if opts.DocumentName != "sbomit-sbom" {
+		t.Errorf("DocumentName = %q, want %q", opts.DocumentName, "sbomit-sbom")
+	}
+	if opts.DocumentVersion != "0.0.1" {
+		t.Errorf("DocumentVersion = %q, want %q", opts.DocumentVersion, "0.0.1")
+	}
+	if opts.OutputFormat != "spdx23" {
+		t.Errorf("OutputFormat = %q, want %q", opts.OutputFormat, "spdx23")
+	}
+	wantTypes := []string{"material", "command-run", "product", "network-trace"}
+	if !slices.Equal(opts.AttestationTypes, wantTypes) {
+		t.Errorf("AttestationTypes = %v, want %v", opts.AttestationTypes, wantTypes)
+	}
+}
+
+func TestCreateDocumentAndApplyMetadataShareToolInfo(t *testing.T) {
+	gen := New(DefaultOptions())
+
+	created := gen.createDocument(&resolve.Result{})
+	if len(created.Metadata.Tools) != 1 {
+		t.Fatalf("createDocument tools = %d, want 1", len(created.Metadata.Tools))
+	}
+
+	merged := sbom.NewDocument()
+	gen.applyMetadata(merged)
+	if len(merged.Metadata.Tools) != 1 {
+		t.Fatalf("applyMetadata tools = %d, want 1", len(merged.Metadata.Tools))
+	}
+
+	a, b := created.Metadata.Tools[0], merged.Metadata.Tools[0]
+	if a.Name != b.Name || a.Version != b.Version || a.Vendor != b.Vendor {
+		t.Errorf("tool metadata mismatch: createDocument=%+v applyMetadata=%+v", a, b)
 	}
 }

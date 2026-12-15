@@ -39,10 +39,10 @@ type Options struct {
 // DefaultOptions returns default generator options
 func DefaultOptions() *Options {
 	return &Options{
-		DocumentName:     "sbomit-generated-sbom",
+		DocumentName:     "sbomit-sbom",
 		DocumentVersion:  "0.0.1",
 		Authors:          []string{},
-		AttestationTypes: []string{"material", "command-run", "product"},
+		AttestationTypes: []string{"material", "command-run", "product", "network-trace"},
 		OutputFormat:     "spdx23",
 		Catalog:          "",
 		CatalogFile:      "",
@@ -165,11 +165,7 @@ func (g *Generator) createDocument(result *resolve.Result) *sbom.Document {
 		doc.Metadata.Authors = append(doc.Metadata.Authors, &sbom.Person{Name: author})
 	}
 
-	doc.Metadata.Tools = append(doc.Metadata.Tools, &sbom.Tool{
-		Name:    "sbomit",
-		Version: "v0.3.0",
-		Vendor:  "SBOMit",
-	})
+	doc.Metadata.Tools = append(doc.Metadata.Tools, sbomTool())
 
 	appNode := &sbom.Node{
 		Id:             fmt.Sprintf("pkg:generic/%s@%s", sanitizeID(g.opts.DocumentName), g.opts.DocumentVersion),
@@ -246,11 +242,15 @@ func (g *Generator) applyMetadata(doc *sbom.Document) {
 		doc.Metadata.Authors = append(doc.Metadata.Authors, &sbom.Person{Name: author})
 	}
 
-	doc.Metadata.Tools = append(doc.Metadata.Tools, &sbom.Tool{
+	doc.Metadata.Tools = append(doc.Metadata.Tools, sbomTool())
+}
+
+func sbomTool() *sbom.Tool {
+	return &sbom.Tool{
 		Name:    "sbomit",
-		Version: "0.0.1",
+		Version: "v0.3.0",
 		Vendor:  "SBOMit",
-	})
+	}
 }
 
 func (g *Generator) mergePreferAttestation(baseDoc *sbom.Document, attDoc *sbom.Document) EnrichmentSummary {
@@ -395,7 +395,13 @@ func (g *Generator) runSyft(projectDir string) (*sbom.Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create temp file: %w", err)
 	}
-	defer os.Remove(tmpFile.Name())
+	closed := false
+	defer func() {
+		if !closed {
+			_ = tmpFile.Close()
+		}
+		_ = os.Remove(tmpFile.Name())
+	}()
 
 	var stderr bytes.Buffer
 	cmd := exec.Command("syft", projectDir, "-o", "spdx-json")
@@ -410,6 +416,7 @@ func (g *Generator) runSyft(projectDir string) (*sbom.Document, error) {
 		return nil, fmt.Errorf("sync syft output: %w", err)
 	}
 
+	closed = true
 	if err := tmpFile.Close(); err != nil {
 		return nil, fmt.Errorf("close syft output: %w", err)
 	}
@@ -427,11 +434,16 @@ func (g *Generator) runTrivy(projectDir string) (*sbom.Document, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create temp file: %w", err)
 	}
-	defer os.Remove(tmpFile.Name())
+	tmpPath := tmpFile.Name()
+	if err := tmpFile.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return nil, fmt.Errorf("close temp file: %w", err)
+	}
+	defer os.Remove(tmpPath)
 
 	var stderr bytes.Buffer
 	// Tell Trivy to scan the directory and output an SPDX JSON file
-	cmd := exec.Command("trivy", "fs", "--format", "spdx-json", "--output", tmpFile.Name(), projectDir)
+	cmd := exec.Command("trivy", "fs", "--format", "spdx-json", "--output", tmpPath, projectDir)
 	cmd.Stderr = &stderr
 
 	if err := cmd.Run(); err != nil {
@@ -440,7 +452,7 @@ func (g *Generator) runTrivy(projectDir string) (*sbom.Document, error) {
 
 	// Parse the SBOM using protobom (the same way we do with Syft)
 	r := reader.New()
-	return r.ParseFile(tmpFile.Name())
+	return r.ParseFile(tmpPath)
 }
 
 func (g *Generator) createPackageNode(pkg resolve.Package) *sbom.Node {
