@@ -259,3 +259,10 @@ func TestChainFindsTheRepositoryRootMidPath(t *testing.T) {
 		t.Fatalf("expected %s, got %v", want, got)
 	}
 }
+
+func TestChainResolvesNpmPrereleaseTarballs(t *testing.T) {
+	got := resolved(t, conn("registry.npmjs.org", "https://registry.npmjs.org:443/react/-/react-19.0.0-rc-66855b96-20241106.tgz"))
+	if len(got) != 1 || got[0] != "pkg:npm/react@19.0.0-rc-66855b96-20241106" {
+		t.Fatalf("got %v", got)
+	}
+}
