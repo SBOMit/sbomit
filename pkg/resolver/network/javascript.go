@@ -3,6 +3,7 @@ package network
 import (
 	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/sbomit/sbomit/pkg/resolver"
 )
@@ -27,7 +28,7 @@ type JavaScriptNetworkResolver struct {
 
 func NewJavaScriptNetworkResolver() *JavaScriptNetworkResolver {
 	return &JavaScriptNetworkResolver{
-		tgzRe:  regexp.MustCompile(`^/(@[^/]+/[^/]+|[^/]+)/-/[^/]+-([0-9][A-Za-z0-9._-]*)\.tgz$`),
+		tgzRe:  regexp.MustCompile(`^/(@[^/]+/[^/]+|[^/]+)/-/([^/]+)\.tgz$`),
 		metaRe: regexp.MustCompile(`^/(@[^/]+/[^/]+|[^/]+)/([0-9][A-Za-z0-9._-]*)$`),
 	}
 }
@@ -46,7 +47,7 @@ func (r *JavaScriptNetworkResolver) Parse(_ NetworkConnection, ex NetworkExchang
 
 	name, version, artifact := "", "", false
 	if m := r.tgzRe.FindStringSubmatch(u.Path); len(m) == 3 {
-		name, version, artifact = m[1], m[2], true
+		name, version, artifact = m[1], strings.TrimPrefix(m[2], m[1][strings.LastIndex(m[1], "/")+1:]+"-"), true
 	} else if m := r.metaRe.FindStringSubmatch(u.Path); len(m) == 3 {
 		name, version = m[1], m[2]
 	} else {
