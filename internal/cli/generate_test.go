@@ -152,8 +152,10 @@ func snapshotGenerateGlobals() func() {
 	prevSkipPaths := append([]string(nil), skipPaths...)
 	prevSummaryFlag := summaryFlag
 	prevIncludeOwnedFiles := includeOwnedFiles
+	prevSRACFile, prevSRACKey, prevSRACSystem, prevSRACMaxAge := sracFile, sracKey, sracSystem, sracMaxAge
 
 	return func() {
+		sracFile, sracKey, sracSystem, sracMaxAge = prevSRACFile, prevSRACKey, prevSRACSystem, prevSRACMaxAge
 		outputPath = prevOutputPath
 		outputFormat = prevOutputFormat
 		documentName = prevDocumentName

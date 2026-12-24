@@ -507,3 +507,45 @@ func TestResolveMergesAnIncompatibleGoModuleAcrossSources(t *testing.T) {
 		t.Fatalf("expected path and network evidence on the one package, got %d", n)
 	}
 }
+
+// Excluding every path from a project environment must not make the previously
+// filtered Conda base installation look like the project's environment. Exact
+// paths make this regression exercise the same exclusion on every host OS.
+func TestResolveExclusionsPreserveCondaBaseContext(t *testing.T) {
+	const base = "/opt/miniforge3"
+	const env = base + "/envs/project/lib/python3.12/site-packages/app-2.0.dist-info/METADATA"
+	const kept = "/project/site-packages/kept-1.0.dist-info/METADATA"
+	const plain = "/project/README.md"
+	materials := map[string]interface{}{}
+	for _, p := range []string{
+		base + "/conda-meta/tool-1.0-build_0.json",
+		base + "/lib/python3.12/site-packages/tool-1.0.dist-info/METADATA",
+		env, kept, plain,
+	} {
+		materials[p] = map[string]interface{}{}
+	}
+	attestations := []attestation.TypedAttestation{{Type: "material", Data: map[string]interface{}{"materials": materials}}}
+
+	full, err := ResolveAttestations(attestations, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(full.Packages) != 2 || full.Packages[0].PURL != "pkg:pypi/app@2.0" || full.Packages[1].PURL != "pkg:pypi/kept@1.0" {
+		t.Fatalf("fixture must identify only the two project dependencies: %+v", full.Packages)
+	}
+	result, err := ResolveAttestations(attestations, Options{ExcludePaths: []string{env}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Packages) != 1 || result.Packages[0].PURL != "pkg:pypi/kept@1.0" {
+		t.Fatalf("exclusion must retain only the unexcluded dependency: %+v", result.Packages)
+	}
+	if len(result.Files) != 1 || result.Files[0].Path != plain {
+		t.Fatalf("unclaimed files changed: %+v", result.Files)
+	}
+	for _, f := range allFiles(result) {
+		if f.Path == env || strings.HasPrefix(f.Path, base+"/") {
+			t.Errorf("excluded environment or Conda base file reached output: %s", f.Path)
+		}
+	}
+}

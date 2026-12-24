@@ -21,6 +21,7 @@ import (
 )
 
 type Options struct {
+	SRAC             *SRACOptions
 	DocumentName     string
 	DocumentVersion  string
 	Authors          []string
@@ -142,8 +143,26 @@ func (g *Generator) GenerateFromAttestations(attestations []attestation.TypedAtt
 	attDoc := g.createDocument(result)
 
 	if baseDoc != nil {
+		var sracRoots []string
+		if g.opts.SRAC != nil {
+			if err := prepareSRACMerge(baseDoc, attDoc); err != nil {
+				return nil, err
+			}
+			if baseDoc.NodeList == nil || len(baseDoc.NodeList.RootElements) != 1 {
+				return nil, fmt.Errorf("SRAC catalog must identify exactly one product root")
+			}
+			sracRoots = append(sracRoots, baseDoc.NodeList.RootElements...)
+		}
 		g.applyMetadata(baseDoc)
 		enrichment := g.mergePreferAttestation(baseDoc, attDoc)
+		if g.opts.SRAC != nil {
+			baseDoc.NodeList.RootElements = sracRoots
+			for _, root := range attDoc.NodeList.RootElements {
+				if root != sracRoots[0] {
+					baseDoc.NodeList.AddEdge(&sbom.Edge{Type: sbom.Edge_contains, From: sracRoots[0], To: []string{root}})
+				}
+			}
+		}
 		WriteEnrichmentSummary(os.Stderr, enrichment)
 		err = g.writeOutput(baseDoc)
 		return baseDoc, err
@@ -518,6 +537,9 @@ func (n *nopWriteCloser) Close() error {
 }
 
 func (g *Generator) writeOutput(doc *sbom.Document) error {
+	if g.opts.SRAC != nil {
+		return g.writeSRACOutput(doc)
+	}
 	w := writer.New()
 	format := g.getOutputFormat()
 

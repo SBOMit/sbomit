@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/sbomit/sbomit/internal/generator"
 	"github.com/spf13/cobra"
@@ -22,6 +23,10 @@ var (
 	skipPaths         []string
 	summaryFlag       bool
 	includeOwnedFiles bool
+	sracFile          string
+	sracKey           string
+	sracSystem        string
+	sracMaxAge        time.Duration
 )
 
 var generateCmd = &cobra.Command{
@@ -62,6 +67,10 @@ Example:
 }
 
 func init() {
+	generateCmd.Flags().StringVar(&sracFile, "srac-file", "", "Experimental signed Safety Context DSSE envelope")
+	generateCmd.Flags().StringVar(&sracKey, "srac-key", "", "Trusted Ed25519 public key in PKIX PEM format")
+	generateCmd.Flags().StringVar(&sracSystem, "srac-system", "", "Required exact product configuration URI")
+	generateCmd.Flags().DurationVar(&sracMaxAge, "srac-max-age", 0, "Required maximum age of the safety assessment and review (e.g. 720h)")
 	rootCmd.AddCommand(generateCmd)
 
 	generateCmd.Flags().StringVarP(&outputPath, "output", "o", "", "Output file path (default: stdout)")
@@ -122,6 +131,12 @@ func runGenerate(attestationFile string) error {
 		IncludeOwnedFiles: includeOwnedFiles,
 	}
 
+	if sracFile != "" || sracKey != "" || sracSystem != "" || sracMaxAge != 0 {
+		if sracFile == "" || sracKey == "" || sracSystem == "" || sracMaxAge <= 0 || outputPath == "" || outputPath == "-" {
+			return fmt.Errorf("SRAC requires --srac-file, --srac-key, --srac-system, positive --srac-max-age and a file --output")
+		}
+		opts.SRAC = &generator.SRACOptions{File: sracFile, Key: sracKey, SystemURI: sracSystem, MaxAge: sracMaxAge}
+	}
 	gen := generator.New(opts)
 	doc, err := gen.GenerateFromFile(attestationFile)
 	if err != nil {

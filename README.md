@@ -134,6 +134,13 @@ The library reports everything in the attestation and makes no choice about what
 By default the SBOM lists packages and only the files no package owns.
 `--include-owned-files` also lists each package's files.
 
+## Experimental SRAC safety context
+
+Verify a signed upstream draft Safety Context predicate, correlate exact component
+PURLs and artifact digests, and preserve the signed assertion beside the SBOM.
+See [SRAC correlation and preservation](docs/srac-integration.md) for the required
+trust, product and freshness options, output contract and synthetic example.
+
 ## Development
 
 Common development commands are available through `make`:
