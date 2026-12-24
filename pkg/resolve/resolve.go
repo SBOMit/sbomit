@@ -31,13 +31,22 @@ func ResolveAttestations(attestations []attestation.TypedAttestation, opts Optio
 	// Extract files from attestations.
 	attFiles := attestation.ExtractFilesFromAttestations(attestations, opts.attestationTypes())
 
-	// Convert to resolver.FileInfo, applying user-level exclude globs.
+	// Convert the complete observation set before applying user exclusions.
 	var files []resolver.FileInfo
 	for _, f := range attFiles {
-		if shouldExclude(f.Path, opts.ExcludePaths) {
-			continue
-		}
 		files = append(files, resolver.FileInfo{Path: f.Path, Digests: f.Digests})
+	}
+	if len(opts.ExcludePaths) > 0 {
+		// Built-in filtering needs the full observation set to identify Conda
+		// base installations. Removing an environment's paths first would
+		// reintroduce its base as apparent project dependencies.
+		observed := resolver.NewFileFilter().Filter(files)
+		files = nil
+		for _, f := range observed {
+			if !shouldExclude(f.Path, opts.ExcludePaths) {
+				files = append(files, f)
+			}
+		}
 	}
 
 	// Run through the ecosystem resolver chain (python, go, rust, js, maven).

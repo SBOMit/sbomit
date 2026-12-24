@@ -8,6 +8,8 @@ type Options struct {
 
 	// ExcludePaths are filepath.Match globs applied on top of the built-in
 	// filter that already removes caches, build scratch and other noise.
+	// Built-in classification uses the complete observed paths so excluding
+	// project files cannot restore a previously excluded Conda base.
 	ExcludePaths []string
 }
 
