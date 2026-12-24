@@ -134,6 +134,10 @@ The library reports everything in the attestation and makes no choice about what
 By default the SBOM lists packages and only the files no package owns.
 `--include-owned-files` also lists each package's files.
 
+## Design proposals
+
+- [SRAC safety-assertion correlation and preservation](docs/srac-integration-proposal.md): proposed Polarion/in-toto integration with build-derived SBOMs (issue #77).
+
 ## Development
 
 Common development commands are available through `make`:
